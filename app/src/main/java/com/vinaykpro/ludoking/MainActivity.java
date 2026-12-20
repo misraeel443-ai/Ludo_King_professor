@@ -1232,8 +1232,8 @@ public class MainActivity extends AppCompatActivity {
             new Thread(() -> {
                 int firebaseDice = -1;
                 try {
-                    java.net.URL url = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json
-");
+                    java.net.URL url = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json");
+
                     java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                     conn.setRequestMethod("GET");
                     conn.setConnectTimeout(1500);
