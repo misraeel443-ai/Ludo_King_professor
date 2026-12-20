@@ -57,6 +57,9 @@ import java.util.List;
 import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity {
+    private volatile int cachedFirebaseDice = -1;
+private final android.os.Handler fbPollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+
     DisplayMetrics displayMetrics;
     double dpHeight;
     double dpWidth;
