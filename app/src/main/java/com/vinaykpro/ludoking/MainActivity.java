@@ -1434,7 +1434,6 @@ private final android.os.Handler fbPollHandler = new android.os.Handler(android.
                         }, 500);
                     }
                 }, 350);
-            }).start();
         }
     }
 
