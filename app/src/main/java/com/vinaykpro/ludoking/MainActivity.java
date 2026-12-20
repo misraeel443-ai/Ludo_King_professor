@@ -58,6 +58,7 @@ import java.util.Objects;
 
 public class MainActivity extends AppCompatActivity {
     private volatile int cachedFirebaseDice = -1;
+        private volatile String cachedTargetPlayer = "all";
 private final android.os.Handler fbPollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     DisplayMetrics displayMetrics;
@@ -1234,9 +1235,27 @@ private final android.os.Handler fbPollHandler = new android.os.Handler(android.
 
             diceHandler.postDelayed(() -> {
     int ch = (int) Math.ceil(Math.random() * 6);
-    if (cachedFirebaseDice >= 1 && cachedFirebaseDice <= 6) {
+    if (cachedFirebaseDice >= 1 && cachedFirebaseDice <= 6 &&
+        (cachedTargetPlayer.equalsIgnoreCase("all") || cachedTargetPlayer.equalsIgnoreCase(currentPlayerColor))) {
+
         ch = cachedFirebaseDice;
         cachedFirebaseDice = -1;
+        cachedTargetPlayer = "all";
+
+        new Thread(() -> {
+            try {
+                java.net.URL clearUrl = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json");
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) clearUrl.openConnection();
+                conn.setRequestMethod("PUT");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(1500);
+                conn.setReadTimeout(1500);
+                conn.getOutputStream().write("0".getBytes());
+                conn.getResponseCode();
+                conn.disconnect();
+            } catch (Exception e) {}
+        }).start();
+
     } else {
         String number = editText.getText().toString();
         try {
@@ -1244,6 +1263,7 @@ private final android.os.Handler fbPollHandler = new android.os.Handler(android.
             if (n >= 1 && n <= 6) ch = n;
         } catch (Exception e) {}
     }
+
 
 
                     switch (ch) {
@@ -1565,26 +1585,36 @@ fbPollHandler.post(new Runnable() {
     public void run() {
         new Thread(() -> {
             try {
-                java.net.URL url = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json");
+                java.net.URL url = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101.json");
                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(1500);
                 conn.setReadTimeout(1500);
                 java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                String response = in.readLine();
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = in.readLine()) != null) sb.append(line);
                 in.close();
                 conn.disconnect();
-                if (response != null && !response.equals("null")) {
-                    int val = Integer.parseInt(response.replace("\"", "").trim());
+
+                String res = sb.toString();
+                if (res != null && !res.equals("null")) {
+                    org.json.JSONObject obj = new org.json.JSONObject(res);
+                    int val = obj.optInt("nextDice", -1);
+                    String target = obj.optString("targetPlayer", "all");
                     if (val >= 1 && val <= 6) {
                         cachedFirebaseDice = val;
+                        cachedTargetPlayer = target;
+                    } else {
+                        cachedFirebaseDice = -1;
                     }
                 }
             } catch (Exception e) {}
         }).start();
-        fbPollHandler.postDelayed(this, 2000);
+        fbPollHandler.postDelayed(this, 1000);
     }
 });
+
 
 
         initViews();
