@@ -605,13 +605,16 @@ private final android.os.Handler fbPollHandler = new android.os.Handler(android.
                                         setCurrentPlayerAsWinnerAtCurrentPosition(currentPlayerSelectedIndex, colour, currentPlayerName);
                                     }
 
-                                    currentPlayerIndex = x;
-                                    menuremoveplayersbtn.setVisibility(GONE);
-                                    players.remove(currentPlayerIndex);
-                                    if (currentPlayerIndex == players.size()) {
-                                        currentPlayerIndex=0;
-                                    }
-                                    switchPlayers();
+                                        currentPlayerIndex = x;
+        menuremoveplayersbtn.setVisibility(GONE);
+        if (gametype != 2) {
+            players.remove(currentPlayerIndex);
+            if (currentPlayerIndex == players.size()) {
+                currentPlayerIndex = 0;
+            }
+        }
+        switchPlayers();
+
                                     if(gametype!=3) {
                                         globalHandler.postDelayed(new Runnable() {
                                             @Override
@@ -2445,9 +2448,26 @@ fbPollHandler.post(new Runnable() {
         }
     }
 
-    void switchPlayers()
+        void switchPlayers()
     {
         Player currentPlayer = players.get(currentPlayerIndex);
+        if (gametype == 2) {
+            String c = currentPlayer.getColor();
+            String partnerColor = null;
+            if ((c.equals("red") || c.equals("yellow")) && isredyellowreadytowin) {
+                partnerColor = c.equals("red") ? "yellow" : "red";
+            } else if ((c.equals("blue") || c.equals("green")) && isbluegreenreadytowin) {
+                partnerColor = c.equals("blue") ? "green" : "blue";
+            }
+            if (partnerColor != null) {
+                for (Player p : players) {
+                    if (p.getColor().equals(partnerColor)) {
+                        currentPlayer = p;
+                        break;
+                    }
+                }
+            }
+        }
         currentPlayerPosition = currentPlayer.getPosition();
         currentPlayerColor = currentPlayer.getColor();
         currentPlayerSelectedIndex = currentPlayer.getIndex();
