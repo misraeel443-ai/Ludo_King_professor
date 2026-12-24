@@ -59,6 +59,7 @@ import java.util.Objects;
 public class MainActivity extends AppCompatActivity {
     private volatile int cachedFirebaseDice = -1;
         private volatile String cachedTargetPlayer = "all";
+        private int consecutiveSixCount = 0;
 private final android.os.Handler fbPollHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     DisplayMetrics displayMetrics;
@@ -1236,36 +1237,52 @@ private final android.os.Handler fbPollHandler = new android.os.Handler(android.
             diceAnimationDrawable.setOneShot(true);
             diceAnimationDrawable.start();
 
-            diceHandler.postDelayed(() -> {
-    int ch = (int) Math.ceil(Math.random() * 6);
-    if (cachedFirebaseDice >= 1 && cachedFirebaseDice <= 6 &&
-        (cachedTargetPlayer.equalsIgnoreCase("all") || cachedTargetPlayer.equalsIgnoreCase(currentPlayerColor))) {
+                diceHandler.postDelayed(() -> {
+        int ch = (int) Math.ceil(Math.random() * 6);
+        boolean isFromController = false;
 
-        ch = cachedFirebaseDice;
-        cachedFirebaseDice = -1;
-        cachedTargetPlayer = "all";
+        if (cachedFirebaseDice >= 1 && cachedFirebaseDice <= 6 &&
+            (cachedTargetPlayer.equalsIgnoreCase("all") || cachedTargetPlayer.equalsIgnoreCase(currentPlayerColor))) {
 
-        new Thread(() -> {
+            ch = cachedFirebaseDice;
+            isFromController = true; // यह नंबर कंट्रोलर से आया है
+            cachedFirebaseDice = -1;
+            cachedTargetPlayer = "all";
+
+            new Thread(() -> {
+                try {
+                    java.net.URL clearUrl = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json");
+                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) clearUrl.openConnection();
+                    conn.setRequestMethod("PUT");
+                    conn.setDoOutput(true);
+                    conn.setConnectTimeout(1500);
+                    conn.setReadTimeout(1500);
+                    conn.getOutputStream().write("0".getBytes());
+                    conn.getResponseCode();
+                    conn.disconnect();
+                } catch (Exception e) {}
+            }).start();
+
+        } else {
+            String number = editText.getText().toString();
             try {
-                java.net.URL clearUrl = new java.net.URL("https://ludu-d077d-default-rtdb.firebaseio.com/rooms/ROOM_101/nextDice.json");
-                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) clearUrl.openConnection();
-                conn.setRequestMethod("PUT");
-                conn.setDoOutput(true);
-                conn.setConnectTimeout(1500);
-                conn.setReadTimeout(1500);
-                conn.getOutputStream().write("0".getBytes());
-                conn.getResponseCode();
-                conn.disconnect();
+                int n = Integer.parseInt(number);
+                if (n >= 1 && n <= 6) ch = n;
             } catch (Exception e) {}
-        }).start();
 
-    } else {
-        String number = editText.getText().toString();
-        try {
-            int n = Integer.parseInt(number);
-            if (n >= 1 && n <= 6) ch = n;
-        } catch (Exception e) {}
-    }
+            // अगर कंट्रोलर से नहीं है और लगातार दो 6 आ चुके हैं, तो तीसरा 6 मत आने दो
+            if (ch == 6 && consecutiveSixCount >= 2) {
+                ch = (int) Math.ceil(Math.random() * 5); // 1 से 5 के बीच कोई भी नंबर
+            }
+        }
+
+        // लगातार 6 की गिनती अपडेट करें
+        if (ch == 6) {
+            consecutiveSixCount++;
+        } else {
+            consecutiveSixCount = 0;
+        }
+
 
 
 
@@ -2450,6 +2467,7 @@ fbPollHandler.post(new Runnable() {
 
         void switchPlayers()
     {
+                consecutiveSixCount = 0;
         Player currentPlayer = players.get(currentPlayerIndex);
         if (gametype == 2) {
             String c = currentPlayer.getColor();
